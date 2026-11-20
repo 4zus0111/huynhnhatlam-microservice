@@ -1,0 +1,93 @@
+# ==========================================
+# General
+# ==========================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Environment variables
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Temporary files
+tmp/
+temp/
+.cache/
+
+# ==========================================
+# Backend - Node.js / NestJS / Express
+# ==========================================
+backend/**/node_modules/
+backend/**/dist/
+backend/**/build/
+backend/**/coverage/
+backend/**/.nyc_output/
+
+# Backend environment
+backend/**/.env
+backend/**/.env.*
+!backend/**/.env.example
+!backend/**/.env.sample
+
+# Backend logs
+backend/**/*.log
+
+# ==========================================
+# Frontend - Next.js
+# ==========================================
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/dist/
+
+# Next.js cache
+frontend/.next/cache/
+
+# Frontend environment
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+!frontend/.env.sample
+
+# Frontend logs
+frontend/*.log
+
+# ==========================================
+# Package managers
+# ==========================================
+**/node_modules/
+
+# ==========================================
+# Testing
+# ==========================================
+**/coverage/
+**/.nyc_output/
+
+# ==========================================
+# Build artifacts
+# ==========================================
+**/dist/
+**/build/
+
+# ==========================================
+# Miscellaneous
+# ==========================================
+*.tsbuildinfo
+*.pid
+*.seed
