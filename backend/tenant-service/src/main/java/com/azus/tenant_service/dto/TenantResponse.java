@@ -14,4 +14,5 @@ public class TenantResponse {
     private String email;
     private String identityNumber;
     private String address;
+    private Integer activeContractCount;
 }

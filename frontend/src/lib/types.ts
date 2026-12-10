@@ -14,6 +14,7 @@ export type Tenant = {
   email: string | null;
   identityNumber: string | null;
   address: string | null;
+  activeContractCount?: number;
 };
 
 export type RentalContract = {

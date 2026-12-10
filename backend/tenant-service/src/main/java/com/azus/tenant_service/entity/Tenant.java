@@ -24,4 +24,8 @@ public class Tenant {
     private String email;
     private String identityNumber;
     private String address;
+
+    @Builder.Default
+    @Column(nullable = false)
+    private Integer activeContractCount = 0;
 }

@@ -1,0 +1,82 @@
+{
+  "info": {
+    "name": "BHMS Labs 1-4",
+    "description": "CRUD, synchronous contract workflow, and RabbitMQ-backed contract event.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "roomUrl", "value": "http://localhost:8081" },
+    { "key": "tenantUrl", "value": "http://localhost:8082" },
+    { "key": "contractUrl", "value": "http://localhost:8083" },
+    { "key": "roomId", "value": "1" },
+    { "key": "tenantId", "value": "1" },
+    { "key": "contractId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1. Rooms",
+      "item": [
+        {
+          "name": "Create available room",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"roomNumber\": \"A01\",\n  \"roomType\": \"Phòng đơn\",\n  \"capacity\": 2,\n  \"price\": 3500000\n}" },
+            "url": "{{roomUrl}}/api/rooms"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('room created', () => pm.response.to.have.status(201));", "if (pm.response.code === 201) pm.collectionVariables.set('roomId', pm.response.json().id);"] } }]
+        },
+        {
+          "name": "List rooms",
+          "request": { "method": "GET", "url": "{{roomUrl}}/api/rooms" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('rooms returned', () => pm.response.to.have.status(200));", "pm.test('response is a JSON array', () => pm.expect(pm.response.json()).to.be.an('array'));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "2. Tenants",
+      "item": [
+        {
+          "name": "Create tenant",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Nguyễn Minh Anh\",\n  \"phone\": \"0901234567\",\n  \"email\": \"minh.anh@example.com\",\n  \"identityNumber\": \"012345678901\",\n  \"address\": \"Thành phố Hồ Chí Minh\"\n}" },
+            "url": "{{tenantUrl}}/api/tenants"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('tenant created', () => pm.response.to.have.status(201));", "if (pm.response.code === 201) pm.collectionVariables.set('tenantId', pm.response.json().id);"] } }]
+        },
+        {
+          "name": "List tenants",
+          "request": { "method": "GET", "url": "{{tenantUrl}}/api/tenants" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('tenants returned', () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "3-4. Contract workflow and event",
+      "item": [
+        {
+          "name": "Create contract (sync validation + async event)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"roomId\": {{roomId}},\n  \"tenantId\": {{tenantId}},\n  \"startDate\": \"2026-12-01\",\n  \"endDate\": \"2027-11-30\",\n  \"monthlyRent\": 3500000,\n  \"deposit\": 3500000,\n  \"status\": \"ACTIVE\"\n}" },
+            "url": "{{contractUrl}}/api/contracts"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('contract created', () => pm.response.to.have.status(201));", "if (pm.response.code === 201) pm.collectionVariables.set('contractId', pm.response.json().id);"] } }]
+        },
+        {
+          "name": "Check room is occupied",
+          "request": { "method": "GET", "url": "{{roomUrl}}/api/rooms/{{roomId}}" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('room is occupied', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('OCCUPIED'); });"] } }]
+        },
+        {
+          "name": "Check tenant event was consumed",
+          "request": { "method": "GET", "url": "{{tenantUrl}}/api/tenants/{{tenantId}}" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('tenant active contract count updated', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().activeContractCount).to.be.above(0); });"] } }]
+        }
+      ]
+    }
+  ]
+}

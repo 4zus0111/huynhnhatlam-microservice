@@ -5,28 +5,44 @@ import com.azus.contract_service.dto.ContractResponse;
 import com.azus.contract_service.dto.RoomSnapshot;
 import com.azus.contract_service.dto.TenantSnapshot;
 import com.azus.contract_service.entity.RentalContract;
+import com.azus.contract_service.config.RabbitConfig;
+import com.azus.contract_service.messaging.RentalEvent;
 import com.azus.contract_service.repository.ContractRepository;
 import com.azus.contract_service.service.ContractService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.amqp.AmqpException;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageProperties;
+import org.springframework.amqp.core.MessageBuilder;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import java.time.Instant;
+import java.util.UUID;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 @Service
 public class ContractServiceImpl implements ContractService {
     private final ContractRepository repository;
+    private final RabbitTemplate rabbitTemplate;
+    private final ObjectMapper objectMapper;
     private final RestClient roomClient;
     private final RestClient tenantClient;
 
-    public ContractServiceImpl(ContractRepository repository, RestClient.Builder restClientBuilder,
+    public ContractServiceImpl(ContractRepository repository, RabbitTemplate rabbitTemplate, ObjectMapper objectMapper,
+                               RestClient.Builder restClientBuilder,
                                @Value("${services.room.url}") String roomUrl,
                                @Value("${services.tenant.url}") String tenantUrl) {
         this.repository = repository;
+        this.rabbitTemplate = rabbitTemplate;
+        this.objectMapper = objectMapper;
         this.roomClient = restClientBuilder.clone().baseUrl(roomUrl).build();
         this.tenantClient = restClientBuilder.clone().baseUrl(tenantUrl).build();
     }
@@ -91,6 +107,18 @@ public class ContractServiceImpl implements ContractService {
             repository.delete(saved);
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Could not reserve room", ex);
         }
+        try {
+            publish(saved, RabbitConfig.CONTRACT_CREATED);
+        } catch (JacksonException | AmqpException ex) {
+            try {
+                roomClient.patch().uri("/rooms/{id}/status", saved.getRoomId())
+                        .body(new RoomStatus("AVAILABLE")).retrieve().toBodilessEntity();
+            } catch (RestClientException ignored) {
+                // The original failure is returned; operations can reconcile the room from its contract.
+            }
+            repository.delete(saved);
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Could not publish contract event", ex);
+        }
         return toResponse(saved);
     }
     @Override
@@ -114,7 +142,19 @@ public class ContractServiceImpl implements ContractService {
             }
             contract.setStatus("TERMINATED");
             repository.save(contract);
+            try {
+                publish(contract, RabbitConfig.CONTRACT_TERMINATED);
+            } catch (JacksonException | AmqpException ex) {
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Could not publish contract termination event", ex);
+            }
         }
+    }
+    private void publish(RentalContract contract, String routingKey) throws JacksonException {
+        RentalEvent event = new RentalEvent(UUID.randomUUID(), contract.getId(), contract.getRoomId(), contract.getTenantId(), Instant.now());
+        Message message = MessageBuilder.withBody(objectMapper.writeValueAsBytes(event))
+                .setContentType(MessageProperties.CONTENT_TYPE_JSON)
+                .build();
+        rabbitTemplate.send(RabbitConfig.EXCHANGE, routingKey, message);
     }
     private record RoomStatus(String status) { }
 }

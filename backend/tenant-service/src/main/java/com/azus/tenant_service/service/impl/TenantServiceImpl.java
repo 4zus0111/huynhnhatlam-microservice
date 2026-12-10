@@ -21,7 +21,8 @@ public class TenantServiceImpl implements TenantService {
     private TenantResponse toResponse(Tenant tenant) {
         return TenantResponse.builder().id(tenant.getId()).fullName(tenant.getFullName())
                 .phone(tenant.getPhone()).email(tenant.getEmail())
-                .identityNumber(tenant.getIdentityNumber()).address(tenant.getAddress()).build();
+                .identityNumber(tenant.getIdentityNumber()).address(tenant.getAddress())
+                .activeContractCount(tenant.getActiveContractCount()).build();
     }
 
     private Tenant find(Long id) {
