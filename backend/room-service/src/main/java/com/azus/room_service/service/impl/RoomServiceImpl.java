@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -48,7 +50,7 @@ public class RoomServiceImpl implements RoomService {
     public RoomResponse getRoomById(Long id) {
         Room room = roomRepository.findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException("Room not found: " + id));
+                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phòng: " + id));
 
         return toResponse(room);
     }
@@ -57,8 +59,10 @@ public class RoomServiceImpl implements RoomService {
     @Override
     public RoomResponse createRoom(RoomRequest request) {
 
+        validate(request);
+
         if (roomRepository.existsByRoomNumber(request.getRoomNumber())) {
-            throw new RuntimeException("Room number already exists!");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Số phòng đã tồn tại");
         }
 
         Room room = Room.builder()
@@ -76,16 +80,18 @@ public class RoomServiceImpl implements RoomService {
     @Override
     public RoomResponse updateRoom(Long id, RoomRequest request) {
 
+        validate(request);
+
         Room room = roomRepository.findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException("Room not found: " + id));
+                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phòng: " + id));
 
         boolean duplicate = roomRepository.existsByRoomNumber(
                 request.getRoomNumber()
         );
 
         if (duplicate && !room.getRoomNumber().equals(request.getRoomNumber())) {
-            throw new RuntimeException("Room number already exists!");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Số phòng đã tồn tại");
         }
 
         room.setRoomNumber(request.getRoomNumber());
@@ -103,8 +109,18 @@ public class RoomServiceImpl implements RoomService {
 
         Room room = roomRepository.findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException("Room not found: " + id));
+                        new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phòng: " + id));
 
         roomRepository.delete(room);
+    }
+
+    private void validate(RoomRequest request) {
+        if (request == null || request.getRoomNumber() == null || request.getRoomNumber().isBlank()
+                || request.getRoomType() == null || request.getRoomType().isBlank()
+                || request.getCapacity() == null || request.getCapacity() < 1
+                || request.getPrice() == null || request.getPrice().signum() < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Số phòng, loại phòng, sức chứa và giá phòng phải hợp lệ");
+        }
     }
 }
