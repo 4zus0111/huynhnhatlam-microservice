@@ -16,4 +16,6 @@ public interface RoomService {
     RoomResponse updateRoom(Long id, RoomRequest request);
 
     void deleteRoom(Long id);
+
+    RoomResponse updateStatus(Long id, String status);
 }

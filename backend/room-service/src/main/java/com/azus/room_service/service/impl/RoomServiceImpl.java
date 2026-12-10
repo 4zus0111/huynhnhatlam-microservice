@@ -70,7 +70,7 @@ public class RoomServiceImpl implements RoomService {
                 .roomType(request.getRoomType())
                 .capacity(request.getCapacity())
                 .price(request.getPrice())
-                .status(request.getStatus())
+                .status(request.getStatus() == null || request.getStatus().isBlank() ? "AVAILABLE" : request.getStatus().trim())
                 .build();
 
         return toResponse(roomRepository.save(room));
@@ -111,7 +111,22 @@ public class RoomServiceImpl implements RoomService {
                 .orElseThrow(() ->
                         new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy phòng: " + id));
 
+        if ("OCCUPIED".equalsIgnoreCase(room.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Occupied rooms cannot be deleted");
+        }
+
         roomRepository.delete(room);
+    }
+
+    @Override
+    public RoomResponse updateStatus(Long id, String status) {
+        if (!List.of("AVAILABLE", "OCCUPIED", "MAINTENANCE").contains(status)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Room status is invalid");
+        }
+        Room room = roomRepository.findById(id).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Room not found"));
+        room.setStatus(status);
+        return toResponse(roomRepository.save(room));
     }
 
     private void validate(RoomRequest request) {

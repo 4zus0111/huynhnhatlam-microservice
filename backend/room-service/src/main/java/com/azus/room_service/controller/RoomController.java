@@ -9,6 +9,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 
 import java.util.List;
 
@@ -32,7 +35,7 @@ public class RoomController {
 
     @PostMapping
     public ResponseEntity<RoomResponse> createRoom(
-            @RequestBody RoomRequest request) {
+            @Valid @RequestBody RoomRequest request) {
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(roomService.createRoom(request));
@@ -41,7 +44,7 @@ public class RoomController {
     @PutMapping("/{id}")
     public ResponseEntity<RoomResponse> updateRoom(
             @PathVariable Long id,
-            @RequestBody RoomRequest request) {
+            @Valid @RequestBody RoomRequest request) {
 
         return ResponseEntity.ok(roomService.updateRoom(id, request));
     }
@@ -51,4 +54,11 @@ public class RoomController {
         roomService.deleteRoom(id);
         return ResponseEntity.noContent().build();
     }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<RoomResponse> updateStatus(@PathVariable Long id, @Valid @RequestBody StatusRequest request) {
+        return ResponseEntity.ok(roomService.updateStatus(id, request.status()));
+    }
+
+    public record StatusRequest(@NotBlank @Pattern(regexp = "AVAILABLE|OCCUPIED|MAINTENANCE") String status) { }
 }

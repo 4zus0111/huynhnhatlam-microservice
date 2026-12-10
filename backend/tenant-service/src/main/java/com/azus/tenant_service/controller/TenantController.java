@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 import java.util.List;
 
 @RestController
@@ -22,11 +23,11 @@ public class TenantController {
     @GetMapping("/{id}") public ResponseEntity<TenantResponse> getById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getById(id));
     }
-    @PostMapping public ResponseEntity<TenantResponse> create(@RequestBody TenantRequest request) {
+    @PostMapping public ResponseEntity<TenantResponse> create(@Valid @RequestBody TenantRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(request));
     }
     @PutMapping("/{id}") public ResponseEntity<TenantResponse> update(
-            @PathVariable Long id, @RequestBody TenantRequest request) {
+            @PathVariable Long id, @Valid @RequestBody TenantRequest request) {
         return ResponseEntity.ok(service.update(id, request));
     }
     @DeleteMapping("/{id}") public ResponseEntity<Void> delete(@PathVariable Long id) {
