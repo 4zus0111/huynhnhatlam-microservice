@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Nhà Mình — quản lý nhà trọ
 
-## Getting Started
+Frontend Next.js kết nối ba backend service:
 
-First, run the development server:
+| Dữ liệu | API mặc định |
+| --- | --- |
+| Phòng trọ | `http://localhost:8081/api/rooms` |
+| Người thuê | `http://localhost:8082/api/tenants` |
+| Hợp đồng | `http://localhost:8083/api/contracts` |
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Chạy ứng dụng
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. Khởi động MySQL và tạo database `room_db`, `tenant_db` và `contract_db`.
+2. Chạy mỗi backend service trong một terminal riêng bằng `./mvnw spring-boot:run` tại thư mục service.
+3. Tại thư mục `frontend`, tạo file `.env.local` từ `.env.local.example` nếu cần đổi URL API.
+4. Cài dependency và chạy giao diện:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+   ```bash
+   npm install
+   npm run dev
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   Mở `http://localhost:3000`.
 
-## Learn More
+Các URL API đọc từ `NEXT_PUBLIC_ROOM_API_URL`, `NEXT_PUBLIC_TENANT_API_URL` và `NEXT_PUBLIC_CONTRACT_API_URL`. Mỗi giá trị là URL gốc kết thúc bằng `/api`.
 
-To learn more about Next.js, take a look at the following resources:
+## Tính năng
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Dashboard tổng quan số phòng, người thuê, công suất và doanh thu hợp đồng đang hiệu lực.
+- CRUD phòng, hồ sơ người thuê và hợp đồng thuê.
+- Tìm kiếm theo dữ liệu ở trang đang mở, thông báo trạng thái tải/lỗi/rỗng và xác nhận trước khi xóa.
+- TanStack Query quản lý cache và làm mới dữ liệu sau mutation; Axios gọi từng service; Zod và React Hook Form kiểm tra biểu mẫu.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Frontend chạy ở `localhost:3000`; backend hiện bật CORS cho origin này.
